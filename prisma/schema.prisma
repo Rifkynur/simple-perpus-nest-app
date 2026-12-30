@@ -1,0 +1,117 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  id        String    @id @default(uuid())
+  name      String
+  username  String    @unique
+  password  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  borrows   Borrows[]
+}
+
+model Members {
+  id        String    @id @default(uuid())
+  name      String
+  phone     String
+  address   String    @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  borrows   Borrows[]
+}
+
+model Categories {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  books     Books[]
+}
+
+model Writers {
+  id        String   @id @default(uuid())
+  fullname  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  books     Books[]
+}
+
+model Publishers {
+  id          String   @id @default(uuid())
+  name        String
+  fullAddress String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  books       Books[]
+
+  @@map("publishers")
+}
+
+model Books {
+  id        String   @id @default(uuid())
+  title     String
+  summary   String
+  releaseAt DateTime
+  stock     Int
+
+  publisherId String
+  writerId    String
+  categoryId  String
+
+  publisher Publishers @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  writer    Writers    @relation(fields: [writerId], references: [id], onDelete: Cascade)
+  category  Categories @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  borrowDetails BorrowDetails[]
+}
+
+enum BorrowEnum {
+  PENDING
+  COFIRMED
+  CANCEL
+}
+
+model Borrows {
+  id         String     @id @default(uuid())
+  borrowDate DateTime
+  returnDate DateTime
+  status     BorrowEnum
+
+  memberId String
+  adminId  String
+
+  member Members @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  admin  Admin   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  borrowDetails BorrowDetails[]
+}
+
+model BorrowDetails {
+  id    String @id @default(uuid())
+  count Int
+
+  borrowId String
+  bookId   String
+
+  borrow Borrows @relation(fields: [borrowId], references: [id], onDelete: Cascade)
+  book   Books   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
